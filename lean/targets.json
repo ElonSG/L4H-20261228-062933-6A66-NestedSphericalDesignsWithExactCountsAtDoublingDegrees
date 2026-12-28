@@ -9,5 +9,34 @@
   "harness_revision": "2013bfc6f06d0a547d796402183209880f496026",
   "repository": "lean4human/L4H-20261228-062933-6A66-NestedSphericalDesignsWithExactCountsAtDoublingDegrees",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "state": "preparing",
+      "target_digest": "e3a8cd5102af86636d14ac68ae7e7283c48382e013e98b0c02a2ed8492cca76c",
+      "source": {
+        "revision": "2e490cc2227327a26fe93bb78ba3a7e21ece6fae",
+        "path": "README.md",
+        "sha256": "4e124bc83b050defea560062f23b31af278e6ba19fffe3b8ae69e8287066313e",
+        "authors": [
+          "Yuchen Xiao",
+          "Xiaosheng Zhuang"
+        ],
+        "locator": "Section 6, page 22, first open question on the prescribed degree-doubling sequence",
+        "prior_credit": "Jatoi and Zhuang proved finite chain bounds allowing multiplicities. Xiao and Zhuang proved uniform separation when the sizes are flexible and certified the first three levels starting at degree two. Neumayer, Xiao and Zhuang studied numerical extensions. The later results of Xu and Xu and of Guo, Li and Wang concern individual levels."
+      },
+      "reading": {
+        "en": {
+          "statement": "For every integer $t_0\\ge 1$, set $t_j=2^j t_0$ for $j=0,1,\\ldots$. Do there exist a constant $\\gamma>0$ and a sequence of spherical $t_j$-designs $X_j\\subset S^2$ such that at every level $j$ we have $X_j\\subsetneq X_{j+1}$, $|X_j|=(t_j+1)^2$ and $\\|x-y\\|_2\\ge \\gamma/(t_j+1)$ for all distinct $x,y\\in X_j$?",
+          "title": "Infinite nested spherical designs with exact point counts at doubling degrees",
+          "value": "A positive answer would let one reuse all old samples at every refinement with an exact sampling budget and a lower bound on how close the nodes can get."
+        },
+        "zh": {
+          "statement": "对每个整数 $t_0\\ge 1$，令 $t_j=2^j t_0$，其中 $j=0,1,\\ldots$。是否存在常数 $\\gamma>0$ 和一列球面 $t_j$ 设计 $X_j\\subset S^2$，使每一层 $j$ 都满足 $X_j\\subsetneq X_{j+1}$、$|X_j|=(t_j+1)^2$，且任意两个不同的点 $x,y\\in X_j$ 都满足 $\\|x-y\\|_2\\ge \\gamma/(t_j+1)$？",
+          "title": "次数逐层翻倍且点数精确指定的无限嵌套球面设计",
+          "value": "若答案为肯定，就能在每次加密时复用全部旧样本，精确控制采样总数，并保证采样点之间的最小距离。"
+        }
+      }
+    }
+  }
 }
