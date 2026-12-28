@@ -1,0 +1,121 @@
+{
+  "clauses": [
+    {
+      "boundary_cases": "The first allowed degree gives sizes four and nine; zero would give a constant size and is excluded.",
+      "clause": "schedule",
+      "conclusion": "One chain and one positive separation constant must work for the chosen starting degree.",
+      "definitions": "The degree is a natural integer and the sequence index starts at zero, as in the source schedule.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "The starting degree is strictly positive, so all prescribed counts strictly increase.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "The starting degree ranges over every positive natural integer with the witness chosen after that degree.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "At indices zero, one and two the degrees are the starting degree, twice it and four times it.",
+      "clause": "level",
+      "conclusion": "The precise prescribed sequence is obtained with no freedom to enlarge the degree ratios.",
+      "definitions": "Natural exponentiation and multiplication compute the degree at level j.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "For each positive initial degree the current degree is positive and doubles at the next level.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "Every natural level is covered, with no endpoint or finite upper limit on the index.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The four sign triples of positive product divided by the square root of three satisfy the sphere equation.",
+      "clause": "sphere",
+      "conclusion": "All selected sample points lie on the unit sphere in three dimensions.",
+      "definitions": "The Fin 3 real coordinate function and the sum of its three squares define the unit sphere.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "The points are real triples and their squared Euclidean norm is one.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "Every point in the current finite set is constrained, at every natural level.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "A finite verified sequence of three levels cannot instantiate this quantifier over every natural number.",
+      "clause": "chain",
+      "conclusion": "The sequence is simultaneously separated and nested as required, with no numerical tolerance.",
+      "definitions": "A function from natural numbers to finite sets represents infinitely many exact finite configurations.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "The single gamma is strictly positive. Each level has the same gamma, with its own prescribed degree.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "The existential real gamma and infinite sequence of finite sets occur after the starting degree and before every level.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "For initial degree one inclusion forces exactly five new points at the next degree.",
+      "clause": "nested",
+      "conclusion": "Every old sample remains unchanged at the next stage, rather than being moved into a nearby set.",
+      "definitions": "Finset strict inclusion is set inclusion together with inequality and retains the original coordinates.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "All points are distinct within each set, with strictly increasing cardinalities from the prescribed budget.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "Proper inclusion relates each pair of consecutive levels for every index.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "For degrees two, four and eight the required sizes are nine, twenty-five and eighty-one, matching Proposition 5.2.",
+      "clause": "budget",
+      "conclusion": "The exact count is the square of degree plus one, including the lower-order terms.",
+      "definitions": "The cardinality of the finite set is its number of distinct elements; the square is computed in naturals.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "The degree is positive, making the cardinality at least four and hence excluding empty designs.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "The cardinality equality holds separately for every natural level.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "Degree one requires the mass identity and zero centroid; the tetrahedron is one initial example.",
+      "clause": "design",
+      "conclusion": "By linearity, equality on the monomials proves equality for every polynomial of the specified total degree.",
+      "definitions": "The definition joins sphere membership with equality of each finite moment and its normalized integral times cardinality.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "Each level has positive cardinality, permitting division back to the usual equal-weight mean.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "Each level is a design of its prescribed degree and the design definition quantifies all allowed monomials.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The exact means at degrees zero, two and mixed degree four are one, one third, and one fifteenth for the distinct-coordinate squared product.",
+      "clause": "moments",
+      "conclusion": "All polynomial restrictions are spanned by monomials, and redundantly testing powers of the third coordinate preserves equivalence.",
+      "definitions": "The means are zero if any exponent is odd, otherwise products of double factorials divided by the radial double factorial.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "The source uses normalized uniform sphere measure. Zero exponent means the empty moment product, so natural subtraction at zero correctly gives factorial one.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "All triples of nonnegative integer exponents with total degree at most the current degree are included.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "At initial degree one the tetrahedron has squared pair distance eight thirds and the normalized bound is positive.",
+      "clause": "separation",
+      "conclusion": "This imposes the normalized minimum separation required by equations 1.3 and 1.4 for the exact-size chain.",
+      "definitions": "The sum of three squared coordinate differences is the square of the chordal Euclidean distance.",
+      "dependencies": "The sphere integral and polynomial span are justified by the normalized measure and Proposition 5.2. The Lean file uses Mathlib real arithmetic, finite sets and natural double factorials.",
+      "hypotheses": "Gamma is positive and degree plus one is positive, so squaring and division preserve equivalence.",
+      "nonvacuity": "The exact first-level tetrahedron and the existing certified three-level example demonstrate finite instances. They do not impose a prescribed initial configuration on the infinite question.",
+      "quantifiers": "Every distinct pair in every selected finite set obeys a bound with the same existential positive gamma.",
+      "scope_and_credit": "Xiao and Zhuang version one Section 6 poses this precise infinite doubling question. Their Theorem 1.1 and Corollary 4.6 establish distinct size regimes, and Proposition 5.2 gives only a finite exact chain.",
+      "verdict": "matches"
+    }
+  ],
+  "disposition": "supported",
+  "omitted_source_clauses": [],
+  "proposal_digest": "86228139b82893dc81fd11d694a4563bf14b5b904738e5feb5765aaece26593c",
+  "repository": "lean4human/L4H-20261228-062933-6A66-NestedSphericalDesignsWithExactCountsAtDoublingDegrees",
+  "reviewer_operation": "site-review-PLKOxHCf6mLic8y_M6N4fXd8DTViIRUYOdzNpyG-d3s",
+  "schema": "mathesis.paper-target-audit.v1",
+  "source_completeness_argument": "The frozen target covers the first question on page 22 including positive starting degree, exact counts, coordinate-retaining proper inclusion, sphere polynomial moments, and one common positive separation constant. The moment formula and finite boundary cases were checked independently against Proposition 5.2 and equations 1.1, 1.3 and 1.4.",
+  "source_digest": "4e124bc83b050defea560062f23b31af278e6ba19fffe3b8ae69e8287066313e",
+  "target_id": "proposition"
+}
