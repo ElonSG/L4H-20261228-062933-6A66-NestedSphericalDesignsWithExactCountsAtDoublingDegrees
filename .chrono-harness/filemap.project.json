@@ -112,6 +112,22 @@
         "role": "data",
         "roots": []
       }
+    },
+    {
+      "path": "docs/research/prescribed-spherical-prefix/degree16-certificate.txt",
+      "owner": "research",
+      "surface": "documentation",
+      "cost": "unmeasured",
+      "edges": [
+        {
+          "kind": "runtime-input",
+          "to": "file:docs/research/prescribed-spherical-prefix/verify-prefix.rs"
+        }
+      ],
+      "verification": {
+        "role": "data",
+        "roots": []
+      }
     }
   ]
 }

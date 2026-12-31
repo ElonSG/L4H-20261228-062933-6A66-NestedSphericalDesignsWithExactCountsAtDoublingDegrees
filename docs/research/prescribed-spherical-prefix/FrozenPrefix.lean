@@ -36,15 +36,16 @@ private def axialPolynomialMean (l : ℕ) : Rat :=
   ((List.range (l+1)).map fun k => axialCoefficient l k * axialMean k).sum
 
 theorem axial_moment_check :
-    ((List.range 8).all fun j => axialPolynomialMean (j+1) == 0) = true := by decide +kernel
+    ((List.range 16).all fun j => axialPolynomialMean (j+1) == 0) = true := by decide +kernel
 
 theorem axial_mean_matches_frozen :
-    ∀ k : Fin 9, (axialMean k.val : ℝ) = xzMean 0 0 k.val := by
+    ∀ k : Fin 17, (axialMean k.val : ℝ) = xzMean 0 0 k.val := by
   intro k
   have h := k.isLt
   have cases : k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3 ∨ k.val = 4 ∨
-      k.val = 5 ∨ k.val = 6 ∨ k.val = 7 ∨ k.val = 8 := by omega
-  rcases cases with hk | hk | hk | hk | hk | hk | hk | hk | hk <;>
+      k.val = 5 ∨ k.val = 6 ∨ k.val = 7 ∨ k.val = 8 ∨ k.val = 9 ∨ k.val = 10 ∨
+      k.val = 11 ∨ k.val = 12 ∨ k.val = 13 ∨ k.val = 14 ∨ k.val = 15 ∨ k.val = 16 := by omega
+  rcases cases with hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk | hk <;>
     norm_num [hk, axialMean, xzMean, Nat.doubleFactorial]
 
 #print axioms indexed_to_design

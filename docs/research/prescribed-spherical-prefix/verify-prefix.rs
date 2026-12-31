@@ -2,10 +2,6 @@
 use std::ops::{Add, Mul, Neg, Sub};
 
 const SCALE: i128 = 10_000_000_000_000_000;
-const DEGREE: usize = 8;
-const MOMENTS: usize = 80;
-const ADDED: usize = 56;
-const PARAMETERS: usize = 2 * ADDED;
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Interval {
@@ -117,18 +113,29 @@ impl Sub for Interval {
     }
 }
 
+fn scaled_product(a: i128, b: i128) -> (i128, i128) {
+    let (ai, af) = (a.div_euclid(SCALE), a.rem_euclid(SCALE));
+    let (bi, bf) = (b.div_euclid(SCALE), b.rem_euclid(SCALE));
+    let integral = ai * bi * SCALE + ai * bf + bi * af;
+    let fractional = af * bf;
+    (
+        integral + fractional.div_euclid(SCALE),
+        integral + ceil_div(fractional, SCALE),
+    )
+}
+
 impl Mul for Interval {
     type Output = Self;
     fn mul(self, other: Self) -> Self {
-        let products = [
-            self.lower * other.lower,
-            self.lower * other.upper,
-            self.upper * other.lower,
-            self.upper * other.upper,
+        let bounds = [
+            scaled_product(self.lower, other.lower),
+            scaled_product(self.lower, other.upper),
+            scaled_product(self.upper, other.lower),
+            scaled_product(self.upper, other.upper),
         ];
         Self::bounded(
-            products.into_iter().min().unwrap().div_euclid(SCALE),
-            ceil_div(products.into_iter().max().unwrap(), SCALE),
+            bounds.iter().map(|b| b.0).min().unwrap(),
+            bounds.iter().map(|b| b.1).max().unwrap(),
         )
     }
 }
@@ -219,34 +226,107 @@ impl Chart {
     }
 }
 
-fn moments(point: [Dual; 3], scale: &[[Interval; DEGREE + 1]; DEGREE + 1]) -> [Dual; MOMENTS] {
+fn moments<const N: usize, const M: usize>(
+    point: [Dual; 3],
+    scale: &[[Interval; N]; N],
+) -> [Dual; M] {
     let [x, y, z] = point;
-    let mut values = [Dual::default(); MOMENTS];
-    let mut power_real = Dual::constant(Interval::ONE);
-    let mut power_imaginary = Dual::constant(Interval::ZERO);
-    for m in 0..=DEGREE {
-        let mut previous = Dual::constant(Interval::ZERO);
-        let mut current = Dual::constant(Interval::ONE);
-        for l in m..=DEGREE {
+    let center = Interval::exact((z.value.lower + z.value.upper) / 2);
+    let offset = z.value - center;
+    let mut values = [Dual::default(); M];
+    let center_x = Interval::exact((x.value.lower + x.value.upper) / 2);
+    let center_y = Interval::exact((y.value.lower + y.value.upper) / 2);
+    let error = (x.value - center_x).absolute() + (y.value - center_y).absolute();
+    let growth = Interval::exact(
+        (x.value.square() + y.value.square())
+            .sqrt()
+            .upper
+            .max((center_x.square() + center_y.square()).sqrt().upper),
+    );
+    let mut power_at_center = [Interval::ONE, Interval::ZERO];
+    let mut previous_power = [Interval::ONE, Interval::ZERO];
+    let mut growth_power = Interval::ONE;
+    for m in 0..N {
+        let bound = (Interval::ratio(m as i128, 1) * Interval::exact(error) * growth_power).upper;
+        let power = power_at_center.map(|v| v.widened(bound));
+        let derivative: [[Interval; 2]; 2] = std::array::from_fn(|i| {
+            complex_product(previous_power, [x.gradient[i], y.gradient[i]])
+                .map(|g| g * Interval::ratio(m as i128, 1))
+        });
+        let power_real = Dual {
+            value: power[0],
+            gradient: std::array::from_fn(|i| derivative[i][0]),
+        };
+        let power_imaginary = Dual {
+            value: power[1],
+            gradient: std::array::from_fn(|i| derivative[i][1]),
+        };
+        let mut previous_coefficients = vec![Interval::ZERO];
+        let mut coefficients = vec![Interval::ONE];
+        for l in m..N {
             if l > 0 {
+                let value = evaluate(&coefficients, offset);
+                let derivative = evaluate_derivative(&coefficients, offset);
+                let current = Dual {
+                    value,
+                    gradient: z.gradient.map(|g| g * derivative),
+                };
                 let index = l * l - 1 + if m == 0 { 0 } else { 2 * m - 1 };
                 values[index] = (current * power_real).scale(scale[l][m]);
                 if m > 0 {
                     values[index + 1] = (current * power_imaginary).scale(scale[l][m]);
                 }
             }
-            let next = ((z * current).scale(Interval::ratio((2 * l + 1) as i128, 1))
-                - previous.scale(Interval::ratio((l + m) as i128, 1)))
-            .scale(Interval::ratio(1, (l - m + 1) as i128));
-            previous = current;
-            current = next;
+            if l + 1 < N {
+                let lead = Interval::ratio((2 * l + 1) as i128, 1);
+                let lag = Interval::ratio((l + m) as i128, 1);
+                let denominator = Interval::ratio(1, (l - m + 1) as i128);
+                let next: Vec<_> = (0..coefficients.len() + 1)
+                    .map(|k| {
+                        let same = coefficients.get(k).copied().unwrap_or(Interval::ZERO);
+                        let lower = if k == 0 {
+                            Interval::ZERO
+                        } else {
+                            coefficients[k - 1]
+                        };
+                        let past = previous_coefficients
+                            .get(k)
+                            .copied()
+                            .unwrap_or(Interval::ZERO);
+                        (lead * (center * same + lower) - lag * past) * denominator
+                    })
+                    .collect();
+                previous_coefficients = coefficients;
+                coefficients = next;
+            }
         }
-        (power_real, power_imaginary) = (
-            power_real * x - power_imaginary * y,
-            power_real * y + power_imaginary * x,
-        );
+        power_at_center = complex_product(power_at_center, [center_x, center_y]);
+        previous_power = power;
+        if m > 0 {
+            growth_power = growth_power * growth;
+        }
     }
     values
+}
+
+fn evaluate(coefficients: &[Interval], offset: Interval) -> Interval {
+    coefficients
+        .iter()
+        .rev()
+        .fold(Interval::ZERO, |acc, coefficient| {
+            acc * offset + *coefficient
+        })
+}
+
+fn evaluate_derivative(coefficients: &[Interval], offset: Interval) -> Interval {
+    coefficients
+        .iter()
+        .enumerate()
+        .skip(1)
+        .rev()
+        .fold(Interval::ZERO, |acc, (k, coefficient)| {
+            acc * offset + Interval::ratio(k as i128, 1) * (*coefficient)
+        })
 }
 
 fn polynomial(z: Interval) -> Interval {
@@ -326,17 +406,24 @@ fn matrix_residual<const N: usize, const K: usize>(
     left: &[[Interval; K]; N],
     right: &[[Interval; N]; K],
 ) -> i128 {
-    (0..N)
+    row_bound(left, right)
+}
+
+fn row_bound(left: &[impl AsRef<[Interval]>], right: &[impl AsRef<[Interval]>]) -> i128 {
+    let n = left.len();
+    let k = right.len();
+    (0..n)
         .map(|i| {
-            (0..N)
+            (0..n)
                 .map(|j| {
                     let identity = if i == j {
                         Interval::ONE
                     } else {
                         Interval::ZERO
                     };
-                    let product =
-                        (0..K).fold(Interval::ZERO, |sum, k| sum + left[i][k] * right[k][j]);
+                    let product = (0..k).fold(Interval::ZERO, |sum, k| {
+                        sum + left[i].as_ref()[k] * right[k].as_ref()[j]
+                    });
                     (identity - product).absolute()
                 })
                 .sum()
@@ -362,7 +449,7 @@ fn inherited_points() -> Vec<[Interval; 3]> {
         "0.7020137810247378",
     ]
     .map(Interval::decimal);
-    let heights = centers.map(|z| z.widened(10_000));
+    let heights = centers.map(|z| z.widened(1_000));
     for i in 0..5 {
         let interval = heights[i];
         let lower = sign(polynomial(Interval::exact(interval.lower)));
@@ -381,7 +468,7 @@ fn inherited_points() -> Vec<[Interval; 3]> {
         "-0.6512061800570157",
     ]
     .map(Interval::decimal);
-    let box_radius = 500_000;
+    let box_radius = 50_000;
     let parameter_box = centers.map(|x| x.widened(box_radius));
     for i in 0..4 {
         assert!(
@@ -440,7 +527,7 @@ fn inherited_points() -> Vec<[Interval; 3]> {
         "0.5773502691896256",
     ]
     .map(Interval::decimal);
-    let root_error: i128 = 12_000_000;
+    let root_error: i128 = 120_000;
     for i in 0..5 {
         let u = circle(ring_parameters[i]);
         let cube = complex_product(complex_product(u, u), u);
@@ -480,39 +567,104 @@ fn insert_ring(
     }
 }
 
-fn read_data(
-    input: &str,
-) -> (
-    [Chart; ADDED],
-    [[Interval; MOMENTS]; PARAMETERS],
-    [[Interval; DEGREE + 1]; DEGREE + 1],
-) {
+struct Certificate<const N: usize> {
+    center: Vec<Chart>,
+    right_inverse: Vec<Vec<Interval>>,
+    scales: [[Interval; N]; N],
+}
+
+fn read_data<const N: usize, const M: usize>(input: &str, added: usize) -> Certificate<N> {
     let mut numbers = input.split_whitespace();
     let mut next = || Interval::decimal(numbers.next().unwrap());
-    let centers = std::array::from_fn(|_| {
-        let sign = next();
-        assert!((sign.lower == -SCALE || sign.lower == SCALE) && sign.lower == sign.upper);
-        Chart {
-            sign,
-            coordinates: [next(), next()],
-        }
-    });
-    let right_inverse = std::array::from_fn(|_| std::array::from_fn(|_| next()));
-    let mut scales = [[Interval::ZERO; DEGREE + 1]; DEGREE + 1];
+    let center = (0..added)
+        .map(|_| {
+            let sign = next();
+            assert!((sign.lower == -SCALE || sign.lower == SCALE) && sign.lower == sign.upper);
+            Chart {
+                sign,
+                coordinates: [next(), next()],
+            }
+        })
+        .collect();
+    let right_inverse = (0..2 * added)
+        .map(|_| (0..M).map(|_| next()).collect())
+        .collect();
+    let mut scales = [[Interval::ZERO; N]; N];
     for (l, row) in scales.iter_mut().enumerate().skip(1) {
-        for (m, entry) in row.iter_mut().enumerate().take(l + 1) {
+        for (m, item) in row.iter_mut().enumerate().take(l + 1) {
             let layer = next();
             let order = next();
-            assert!(layer.contains(Interval::ratio(l as i128, 1)));
-            assert!(order.contains(Interval::ratio(m as i128, 1)));
-            *entry = next();
-            assert!(entry.lower > 0);
+            assert!(layer.lower == l as i128 * SCALE && layer.upper == layer.lower);
+            assert!(order.lower == m as i128 * SCALE && order.upper == order.lower);
+            *item = next();
+            assert!(item.lower > 0);
         }
     }
     assert!(numbers.next().is_none());
-    (centers, right_inverse, scales)
+    Certificate {
+        center,
+        right_inverse,
+        scales,
+    }
 }
 
+fn extend<const N: usize, const M: usize>(
+    old: &mut Vec<[Interval; 3]>,
+    certificate: &Certificate<N>,
+    radius: i128,
+) {
+    assert_eq!(N * N, M + 1);
+    let mut at_center = [Interval::ZERO; M];
+    for point in old
+        .iter()
+        .copied()
+        .map(|x| x.map(Dual::constant))
+        .chain(certificate.center.iter().map(|chart| chart.cartesian()))
+    {
+        for (i, x) in moments::<N, M>(point, &certificate.scales)
+            .into_iter()
+            .enumerate()
+        {
+            at_center[i] = at_center[i] + x.value;
+        }
+    }
+    let center_bound = at_center.iter().map(|x| x.absolute()).max().unwrap();
+    let mut derivative = vec![vec![Interval::ZERO; 2 * certificate.center.len()]; M];
+    for (i, center) in certificate.center.iter().enumerate() {
+        let mut chart = *center;
+        for coordinate in 0..2 {
+            let width: i128 = certificate.right_inverse[2 * i + coordinate]
+                .iter()
+                .map(|x| x.absolute())
+                .sum();
+            chart.coordinates[coordinate] =
+                chart.coordinates[coordinate].widened(ceil_div(radius * width, SCALE));
+        }
+        let point = chart.cartesian();
+        old.push(point.map(|x| x.value));
+        for (row, moment) in moments::<N, M>(point, &certificate.scales)
+            .into_iter()
+            .enumerate()
+        {
+            derivative[row][2 * i] = moment.gradient[0];
+            derivative[row][2 * i + 1] = moment.gradient[1];
+        }
+    }
+    let derivative_bound = row_bound(&derivative, &certificate.right_inverse);
+    assert!(
+        derivative_bound < SCALE,
+        "derivative bound {derivative_bound}/{SCALE}"
+    );
+    let excursion = ceil_div(derivative_bound * radius, SCALE);
+    assert!(
+        center_bound + excursion < radius,
+        "contraction retraction failure radius={radius}, center={center_bound}, excursion={excursion}"
+    );
+    println!(
+        "degree {}: residual <= {center_bound}/{SCALE}, Lipschitz <= {derivative_bound}/{SCALE}, radius={radius}/{SCALE}",
+        N - 1
+    );
+}
 fn minimum_squared_separation(points: &[[Interval; 3]]) -> i128 {
     let mut separation = i128::MAX;
     for i in 0..points.len() {
@@ -527,67 +679,28 @@ fn minimum_squared_separation(points: &[[Interval; 3]]) -> i128 {
 }
 
 fn main() {
-    let path = std::env::args()
-        .nth(1)
-        .expect("usage: verify-prefix extension-candidate.txt");
-    let input = std::fs::read_to_string(path).unwrap();
-    let (centers, right_inverse, scales) = read_data(&input);
-    let old = inherited_points();
-    assert_eq!(old.len(), 25);
-    let mut at_center = [Interval::ZERO; MOMENTS];
-    for point in &old {
-        for (i, x) in moments(point.map(Dual::constant), &scales)
-            .into_iter()
-            .enumerate()
-        {
-            at_center[i] = at_center[i] + x.value;
-        }
-    }
-    for chart in centers {
-        for (i, x) in moments(chart.cartesian(), &scales).into_iter().enumerate() {
-            at_center[i] = at_center[i] + x.value;
-        }
-    }
-    let center_bound = at_center.iter().map(|x| x.absolute()).max().unwrap();
-    let radius = SCALE / 1_000_000;
-    let mut derivative = [[Interval::ZERO; PARAMETERS]; MOMENTS];
-    let mut positions = old;
-    let first_level = [positions[3], positions[4], positions[6], positions[8]];
-    let first_bound = minimum_squared_separation(&first_level);
-    let second_bound = minimum_squared_separation(&positions[..9]);
-    let third_bound = minimum_squared_separation(&positions);
-    for (i, center) in centers.iter().enumerate() {
-        let mut chart = *center;
-        for coordinate in 0..2 {
-            let width: i128 = right_inverse[2 * i + coordinate]
-                .iter()
-                .map(|x| x.absolute())
-                .sum();
-            chart.coordinates[coordinate] =
-                chart.coordinates[coordinate].widened(ceil_div(radius * width, SCALE));
-        }
-        let position = chart.cartesian();
-        positions.push(position.map(|x| x.value));
-        for (row, moment) in moments(position, &scales).into_iter().enumerate() {
-            derivative[row][2 * i] = moment.gradient[0];
-            derivative[row][2 * i + 1] = moment.gradient[1];
-        }
-    }
-    let derivative_bound = matrix_residual(&derivative, &right_inverse);
-    assert!(derivative_bound < SCALE);
-    assert!(center_bound + ceil_div(derivative_bound * radius, SCALE) < radius);
+    let args = std::env::args().collect::<Vec<_>>();
+    assert_eq!(args.len(), 3, "usage: verify-five data-for-81 data-for-289");
+    let level8 = std::fs::read_to_string(&args[1]).unwrap();
+    let level16 = std::fs::read_to_string(&args[2]).unwrap();
+    let certificate8 = read_data::<9, 80>(&level8, 56);
+    let certificate16 = read_data::<17, 288>(&level16, 208);
+    let mut positions = inherited_points();
+    assert_eq!(positions.len(), 25);
+    extend::<9, 80>(&mut positions, &certificate8, SCALE / 100_000_000);
     assert_eq!(positions.len(), 81);
-    let fourth_bound = minimum_squared_separation(&positions);
-    println!(
-        "extension: residual <= {center_bound}/{SCALE}, Lipschitz <= {derivative_bound}/{SCALE}"
-    );
-    println!("box radius = {radius}/{SCALE}");
-    for (count, bound) in [
-        (4, first_bound),
-        (9, second_bound),
-        (25, third_bound),
-        (81, fourth_bound),
+    extend::<17, 288>(&mut positions, &certificate16, SCALE / 100_000);
+    assert_eq!(positions.len(), 289);
+    let original = [positions[3], positions[4], positions[6], positions[8]];
+    for points in [
+        &original[..],
+        &positions[..9],
+        &positions[..25],
+        &positions[..81],
+        &positions[..],
     ] {
+        let bound = minimum_squared_separation(points);
+        let count = points.len() as i128;
         assert!(25 * count * bound >= 49 * SCALE);
         println!("{count} points: squared separation >= {bound}/{SCALE}");
     }

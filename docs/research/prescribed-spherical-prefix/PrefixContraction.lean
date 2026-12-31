@@ -51,22 +51,27 @@ theorem zero_of_derivative_bound {E : Type*} [NormedAddCommGroup E] [NormedSpace
     ((convex_closedBall (0 : E) r).lipschitzOnWith_of_nnnorm_fderiv_le hderiv hbound) hcenter
 
 theorem parent_margin :
-    (190053 : ℝ)/10^16 + (1983776418471/10^16)*(500000/10^16) < 500000/10^16 := by norm_num
+    (19063 : ℝ)/10^16 + (1983771740437/10^16)*(50000/10^16) < 50000/10^16 := by norm_num
 
 theorem extension_margin :
-    (8763620237 : ℝ)/10^16 + (61144008263997/10^16)*(10000000000/10^16) <
-      10000000000/10^16 := by norm_num
+    (50286052 : ℝ)/10^16 + (158160466328/10^16)*(100000000/10^16) <
+      100000000/10^16 := by norm_num
+
+theorem fifth_level_margin :
+    (74796284124 : ℝ)/10^16 + (609431781909272/10^16)*(100000000000/10^16) <
+      100000000000/10^16 := by norm_num
 
 theorem separation_margins :
     (7/5 : ℝ)^2 <
       min (4*(14999999999999991/10^16))
         (min (9*(7752551286084104/10^16))
-          (min (25*(1349841657892270/10^16)) (81*(264110140218735/10^16)))) := by
+          (min (25*(1349841671993162/10^16)) (min (81*(264111705353300/10^16)) (289*(94495161287624/10^16))))) := by
   norm_num
 
 #print axioms zero_of_derivative_bound
 #print axioms parent_margin
 #print axioms extension_margin
+#print axioms fifth_level_margin
 #print axioms separation_margins
 
 end SphericalPrefix
